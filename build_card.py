@@ -22,16 +22,15 @@ ROWS = [
     ("Accessibility", "WCAG 2.1 AA, screen reader testing"),
     ("", "Credentials"),
     ("Degree", "Bachelor's, Software Engineering"),
-    ("Certified", "Machine Learning Specialization"),
     ("Certified", "Salesforce Administrator"),
     ("", "Off the clock"),
-    ("Photography", "nature, architecture"),
+    ("Hobby", "Yu-Gi-Oh! TCG"),
 ]
 THEMES = {
     "dark": dict(bg="#161b22", key="#f0a35e", text="#e6edf3", dim="#6e7681", head="#f78da7", fur=(0.16, 0.95)),
     "light": dict(bg="#f6f8fa", key="#954a0b", text="#1f2328", dim="#afb8c1", head="#b02a55", fur=(0.10, 0.70)),
 }
-COLS, LINES, CW, LH = 64, 47, 4.5, 7.8
+COLS, LINES, CW, LH = 64, 47, 3.9, 6.76
 FONT = "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace"
 
 
@@ -76,41 +75,34 @@ def art_svg(grid, x0, y0, t):
                 s = escape("".join(g for g, _ in row[start:x]))
                 out.append(f'<text x="{x0 + start * CW:.1f}" y="{y0 + i * LH:.1f}" fill="{tint(rgb, t["fur"])}" '
                            f'textLength="{(x - start) * CW:.1f}" lengthAdjust="spacingAndGlyphs">{s}</text>')
-    return f'<g font-size="8.2" font-weight="700">{"".join(out)}</g>'
+    return f'<g font-size="7.1" font-weight="700">{"".join(out)}</g>'
 
 
-def card(grid, t, narrow):
-    W, pad = (400, 22) if narrow else (840, 26)
-    x0, x1 = (pad if narrow else 336), W - pad
-    out, y = [], (LINES * LH + 58 if narrow else 40)
+def card(grid, t):
+    W, pad, ch = 840, 28, 7.8  # ch: approximate character width at 12.75px
+    x0, x1 = 318, W - pad
+    out, y = [], 38
     for n, (k, v) in enumerate(ROWS):
         if not k:
-            y += 12 if n else 0
-            w = len(v) * 9 + 12
+            y += 10 if n else 0
+            w = len(v) * 8.2 + 12
             out.append(f'<text x="{x0}" y="{y}" fill="{t["head"]}" font-weight="700">{escape(v)}</text>'
-                       f'<path d="M{x0 + w} {y - 5}H{x1}" stroke="{t["dim"]}"/>')
+                       f'<path d="M{x0 + w:.0f} {y - 4}H{x1}" stroke="{t["dim"]}"/>')
             if not n:
-                out.append(f'<rect class="c" x="{x0 + w - 10}" y="{y - 12}" width="8" height="15" fill="{t["head"]}"/>')
-        elif narrow:
-            out.append(f'<text x="{x0}" y="{y}" fill="{t["key"]}">{k}</text>')
-            y += 19
-            out.append(f'<text x="{x0}" y="{y}" fill="{t["text"]}">{escape(v)}</text>')
-            y += 5
+                out.append(f'<rect class="c" x="{x0 + w - 10:.0f}" y="{y - 11}" width="7" height="14" fill="{t["head"]}"/>')
         else:
-            a, b = x0 + len(k) * 8.6 + 10, x1 - len(v) * 8.6 - 10
+            a, b = x0 + len(k) * ch + 10, x1 - len(v) * ch - 10
             out.append(f'<text x="{x0}" y="{y}" fill="{t["key"]}">{k}</text>'
                        f'<path d="M{a:.0f} {y - 4}H{b:.0f}" stroke="{t["dim"]}" stroke-width="1.5" stroke-dasharray="1.5 7"/>'
                        f'<text x="{x1}" y="{y}" fill="{t["text"]}" text-anchor="end">{escape(v)}</text>')
-        y += 23
-    H = round(y - 23 + 28)
-    ax = (W - COLS * CW) / 2 if narrow else pad
-    ay = 34 if narrow else (H - LINES * LH) / 2 + 9
+        y += 21
+    H = y - 21 + 26
     # The cursor blinks for under 5 seconds and respects reduced motion (WCAG 2.2.2).
     css = ("@media (prefers-reduced-motion:no-preference){.c{animation:b 1.1s steps(1) 4}}"
            "@keyframes b{50%{opacity:0}}")
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" font-family="{FONT}" font-size="14">'
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" font-family="{FONT}" font-size="12.75">'
             f'<style>{css}</style><rect width="{W}" height="{H}" rx="12" fill="{t["bg"]}"/>'
-            f'{art_svg(grid, ax, ay, t)}{"".join(out)}</svg>\n')
+            f'{art_svg(grid, pad, (H - LINES * LH) / 2 + 6, t)}{"".join(out)}</svg>\n')
 
 
 if __name__ == "__main__":
@@ -118,5 +110,4 @@ if __name__ == "__main__":
     out = Path(__file__).parent / "assets"
     out.mkdir(exist_ok=True)
     for name, t in THEMES.items():
-        for narrow in (False, True):
-            (out / f"card-{name}{'-narrow' if narrow else ''}.svg").write_text(card(grid, t, narrow))
+        (out / f"card-{name}.svg").write_text(card(grid, t))
